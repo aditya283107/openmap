@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>OpenMap | India GIS Platform</title>
+
+    <!-- FONT -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- MAPLIBRE CSS -->
+    <link
+        href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css"
+        rel="stylesheet"
+    >
+
+    <!-- PROJECT CSS -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth/auth.css">
+
+    <!-- AUTHENTICATION LOCK -->
+    <script>
+        document.documentElement.classList.add("auth-locked");
+    </script>
+
+</head>
+
+<body>
+
+    <!-- =====================================================
+         ICON SPRITE
+    ====================================================== -->
+
+    <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+        <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14"/><path d="M15 6v14"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+        <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><path d="M8.5 18.5H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/></symbol>
+        <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m21.3 8.7-6-6a2.4 2.4 0 0 0-3.4 0l-8.2 8.2a2.4 2.4 0 0 0 0 3.4l6 6a2.4 2.4 0 0 0 3.4 0l8.2-8.2a2.4 2.4 0 0 0 0-3.4Z"/><path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/><path d="m4.5 13.5 2 2"/></symbol>
+        <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+        <symbol id="i-legend" viewBox="0 0 24 24"><rect x="3.5" y="4" width="5" height="5" rx="1.2"/><rect x="3.5" y="15" width="5" height="5" rx="1.2"/><path d="M12 6.5h8.5M12 17.5h8.5"/></symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3.5H5A1.5 1.5 0 0 0 3.5 5v3"/><path d="M20.5 8V5A1.5 1.5 0 0 0 19 3.5h-3"/><path d="M3.5 16v3A1.5 1.5 0 0 0 5 20.5h3"/><path d="M16 20.5h3a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></symbol>
+        <symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 3 19 20l-7-3.5L5 20 12 3Z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.5 2.6 3.7 5.4 3.7 8.5s-1.2 5.9-3.7 8.5c-2.5-2.6-3.7-5.4-3.7-8.5s1.2-5.9 3.7-8.5Z"/></symbol>
+        <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7.5 4v16"/><path d="m3.5 8 4-4 4 4"/><path d="M16.5 20V4"/><path d="m20.5 16-4 4-4-4"/></symbol>
+    </svg>
+
+
+    <!-- =====================================================
+         MAIN MAP
+    ====================================================== -->
+
+    <div id="map"></div>
+
+
+    <!-- =====================================================
+         LEFT STACK: TOOLBAR + DASHBOARD
+    ====================================================== -->
+
+    <div class="left-stack">
+
+        <nav id="openmap-toolbar" class="glass toolbar" aria-label="Map tools">
+
+            <span class="brand-mark" title="OpenMap · India GIS Platform">
+                <svg class="icon"><use href="#i-globe"/></svg>
+            </span>
+
+            <span class="toolbar-divider" aria-hidden="true"></span>
+
+            <button type="button" class="tool-btn" data-tool="dashboard" data-tip="Dashboard" aria-label="Dashboard">
+                <svg class="icon"><use href="#i-grid"/></svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="map" data-tip="Places in view" aria-label="Explore places in view">
+                <svg class="icon"><use href="#i-map"/></svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="search" data-tip="Location search" aria-label="Location search">
+                <svg class="icon"><use href="#i-search"/></svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="routing" data-tip="Route planner" aria-label="Route planner">
+                <svg class="icon"><use href="#i-route"/></svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="distance" data-tip="Measure distance" aria-label="Measure distance">
+                <svg class="icon"><use href="#i-ruler"/></svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="gps" data-tip="My location" aria-label="My location">
+                <svg class="icon"><use href="#i-locate"/></svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="layers" data-tip="Map layers" aria-label="Map layers">
+                <svg class="icon"><use href="#i-layers"/></svg>
+            </button>
+
+            <button type="button" class="tool-btn" data-tool="settings" data-tip="Account settings" aria-label="Account settings">
+                <svg class="icon"><use href="#i-settings"/></svg>
+            </button>
+
+        </nav>
+
+
+        <section id="dashboard-panel" class="dashboard" aria-label="Map dashboard">
+
+            <!-- FEATURES IN VIEW -->
+
+            <article class="glass card hero-card">
+
+                <div class="hero-label">Features in view</div>
+
+                <div class="hero-value" id="stat-features">0</div>
+
+                <div class="chip-row">
+                    <span class="chip" id="stat-zoom">Zoom 4.0</span>
+                    <span class="chip" id="stat-projection">Globe view</span>
+                </div>
+
+                <div
+                    class="bar-chart"
+                    id="stat-chart"
+                    role="img"
+                    aria-label="Rendered map features by type"
+                ></div>
+
+            </article>
+
+            <!-- COORDINATES -->
+
+            <article class="glass card">
+
+                <header class="card-head">
+                    <h3>Coordinates</h3>
+                    <span class="live-badge"><i></i>Live</span>
+                </header>
+
+                <div class="coord-row">
+                    <span class="coord-label">Center</span>
+                    <span class="coord-value" id="stat-center">—</span>
+                    <button
+                        type="button"
+                        id="copy-center"
+                        class="icon-btn"
+                        data-tip="Copy"
+                        aria-label="Copy center coordinates"
+                    >
+                        <svg class="icon"><use href="#i-copy"/></svg>
+                    </button>
+                </div>
+
+                <div class="coord-row">
+                    <span class="coord-label">Cursor</span>
+                    <span class="coord-value" id="stat-cursor">Move over the map</span>
+                </div>
+
+            </article>
+
+            <!-- LAYER VISIBILITY -->
+
+            <article class="glass card">
+
+                <header class="card-head">
+                    <h3>Layer Visibility</h3>
+                    <button type="button" class="link-btn" id="layer-status-open">Manage</button>
+                </header>
+
+                <div class="segments" id="layer-status"></div>
+
+            </article>
+
+        </section>
+
+    </div>
+
+
+    <!-- =====================================================
+         TOP RIGHT ACTIONS
+    ====================================================== -->
+
+    <div class="top-actions">
+
+        <button type="button" id="export-map" class="btn btn-light">
+            <svg class="icon"><use href="#i-upload"/></svg>
+            <span>Export</span>
+        </button>
+
+        <button type="button" id="plan-route" class="btn btn-dark">
+            <svg class="icon"><use href="#i-plus"/></svg>
+            <span>Plan route</span>
+        </button>
+
+    </div>
+
+
+    <!-- =====================================================
+         PLACES IN VIEW PANEL
+    ====================================================== -->
+
+    <section id="places-panel" class="glass side-panel" hidden aria-label="Places in view">
+
+        <header class="panel-head">
+            <div>
+                <h3>Places in View</h3>
+                <small>Labels on the map, nearest to centre first</small>
+            </div>
+
+            <button type="button" id="places-close" class="panel-close" aria-label="Close places">
+                <svg class="icon"><use href="#i-x"/></svg>
+            </button>
+        </header>
+
+        <div class="segmented" role="tablist" aria-label="Place type">
+            <button type="button" role="tab" class="active" aria-selected="true" data-place-tab="city">Cities</button>
+            <button type="button" role="tab" aria-selected="false" data-place-tab="town">Towns</button>
+            <button type="button" role="tab" aria-selected="false" data-place-tab="village">Villages</button>
+            <button type="button" role="tab" aria-selected="false" data-place-tab="poi">POIs</button>
+        </div>
+
+        <ul id="places-list" class="places-list"></ul>
+
+        <footer id="places-foot" class="panel-foot"></footer>
+
+    </section>
+
+
+    <!-- =====================================================
+         LOCATION SEARCH PANEL
+    ====================================================== -->
+
+    <section id="search-container" class="glass side-panel" hidden aria-label="Location search">
+
+        <header class="panel-head search-panel-header">
+            <div>
+                <h3>Location Search</h3>
+                <small>Find places across India</small>
+            </div>
+
+            <button
+                type="button"
+                id="search-close"
+                class="panel-close search-close"
+                aria-label="Close search"
+            >
+                <svg class="icon"><use href="#i-x"/></svg>
+            </button>
+        </header>
+
+        <form id="search-form">
+
+            <div class="search-autocomplete">
+
+                <div class="input-wrap">
+
+                    <svg class="icon input-icon"><use href="#i-search"/></svg>
+
+                    <input
+                        id="search-input"
+                        type="text"
+                        placeholder="Search locations in India…"
+                        autocomplete="off"
+                    >
+
+                    <button
+                        id="search-clear"
+                        type="button"
+                        title="Clear search"
+                        aria-label="Clear search"
+                    >
+                        <svg class="icon"><use href="#i-x"/></svg>
+                    </button>
+
+                </div>
+
+                <button id="search-button" type="submit">
+                    Search
+                </button>
+
+                <div
+                    id="search-suggestions"
+                    class="search-suggestions"
+                ></div>
+
+            </div>
+
+        </form>
+
+        <div id="search-results"></div>
+
+    </section>
+
+
+    <!-- =====================================================
+         ROUTE PLANNER
+    ====================================================== -->
+
+    <section id="route-panel" class="route-panel glass side-panel" hidden aria-label="Route planner">
+
+        <header class="panel-head route-header">
+            <div>
+                <h3>Route Planner</h3>
+                <small>Driving, walking and cycling directions</small>
+            </div>
+
+            <button
+                id="route-close"
+                type="button"
+                class="panel-close"
+                aria-label="Close route planner"
+            >
+                <svg class="icon"><use href="#i-x"/></svg>
+            </button>
+        </header>
+
+        <form id="route-form">
+
+            <div class="route-stops">
+
+                <!-- STARTING POINT -->
+
+                <div class="route-input-group">
+
+                    <label for="route-origin">
+                        <i class="stop-dot stop-start"></i>
+                        Starting point
+                    </label>
+
+                    <div class="route-autocomplete">
+
+                        <input
+                            type="text"
+                            id="route-origin"
+                            placeholder="Search starting location…"
+                            autocomplete="off"
+                            required
+                        >
+
+                        <div
+                            id="route-origin-suggestions"
+                            class="route-suggestions"
+                        ></div>
+
+                    </div>
+
+                </div>
+
+                <!-- SWAP LOCATIONS -->
+
+                <div class="route-swap">
+
+                    <button
+                        type="button"
+                        id="route-swap"
+                        title="Swap locations"
+                        aria-label="Swap locations"
+                    >
+                        <svg class="icon"><use href="#i-swap"/></svg>
+                    </button>
+
+                </div>
+
+                <!-- DESTINATION -->
+
+                <div class="route-input-group">
+
+                    <label for="route-destination">
+                        <i class="stop-dot stop-end"></i>
+                        Destination
+                    </label>
+
+                    <div class="route-autocomplete">
+
+                        <input
+                            type="text"
+                            id="route-destination"
+                            placeholder="Search destination…"
+                            autocomplete="off"
+                            required
+                        >
+
+                        <div
+                            id="route-destination-suggestions"
+                            class="route-suggestions"
+                        ></div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- TRAVEL MODE -->
+
+            <div class="route-mode-group">
+
+                <span class="field-label" id="route-mode-label">Travel mode</span>
+
+                <div class="segmented" role="group" aria-labelledby="route-mode-label">
+                    <button type="button" class="active" aria-pressed="true" data-route-mode="driving-car">Driving</button>
+                    <button type="button" aria-pressed="false" data-route-mode="foot-walking">Walking</button>
+                    <button type="button" aria-pressed="false" data-route-mode="cycling-regular">Cycling</button>
+                </div>
+
+                <select id="route-mode" class="visually-hidden" tabindex="-1" aria-hidden="true">
+                    <option value="driving-car">Driving</option>
+                    <option value="foot-walking">Walking</option>
+                    <option value="cycling-regular">Cycling</option>
+                </select>
+
+            </div>
+
+            <!-- FIND ROUTE -->
+
+            <button
+                type="submit"
+                id="route-submit"
+            >
+                Find Route
+            </button>
+
+        </form>
+
+        <!-- ROUTE STATUS -->
+
+        <div id="route-status" class="route-status" role="status" aria-live="polite"></div>
+
+        <!-- ROUTE SUMMARY -->
+
+        <div id="route-summary" class="route-summary">
+
+            <div class="route-summary-item">
+                <span>Distance</span>
+                <strong id="route-distance">--</strong>
+            </div>
+
+            <div class="route-summary-item">
+                <span>Estimated time</span>
+                <strong id="route-duration">--</strong>
+            </div>
+
+        </div>
+
+        <!-- CLEAR ROUTE -->
+
+        <button
+            type="button"
+            id="route-clear"
+            class="route-clear"
+        >
+            Clear Route
+        </button>
+
+    </section>
+
+
+    <!-- =====================================================
+         MAP LAYERS PANEL
+    ====================================================== -->
+
+    <section
+        id="map-layers-panel"
+        class="map-layers-panel glass side-panel"
+        hidden
+        aria-label="Map layers"
+    >
+
+        <header class="panel-head layers-panel-header">
+            <div>
+                <h3>Map Layers</h3>
+                <small>Control map visibility</small>
+            </div>
+
+            <button
+                type="button"
+                id="layers-panel-close"
+                class="panel-close"
+                aria-label="Close layers"
+            >
+                <svg class="icon"><use href="#i-x"/></svg>
+            </button>
+        </header>
+
+        <div class="layers-panel-actions">
+
+            <button type="button" id="layers-show-all">
+                Show All
+            </button>
+
+            <button type="button" id="layers-hide-all">
+                Hide All
+            </button>
+
+        </div>
+
+        <div id="layers-list" class="layers-list"></div>
+
+    </section>
+
+
+    <!-- =====================================================
+         BOTTOM LEFT: PROFILE + QUICK BUTTONS
+    ====================================================== -->
+
+    <div class="bottom-left">
+
+        <div id="auth-container">
+
+            <!-- LOGIN BUTTON -->
+
+            <button id="auth-open" type="button">
+                <span id="auth-button-text">Login / Sign Up</span>
+            </button>
+
+            <!-- USER PROFILE -->
+
+            <div id="user-profile" hidden>
+
+                <button type="button" id="profile-open" aria-haspopup="menu">
+                    <span class="avatar" id="profile-avatar">U</span>
+                    <span class="profile-text">
+                        <span id="profile-name">User</span>
+                        <small id="profile-subtitle">Signed in</small>
+                    </span>
+                </button>
+
+                <div id="profile-menu" role="menu" hidden>
+
+                    <p id="profile-email"></p>
+
+                    <button
+                        type="button"
+                        id="account-settings-open"
+                        role="menuitem"
+                    >
+                        Account Settings
+                    </button>
+
+                    <button
+                        type="button"
+                        id="logout-button"
+                        role="menuitem"
+                    >
+                        Logout
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <button
+            type="button"
+            id="legend-open"
+            class="glass square-btn tip-up"
+            data-tip="Map legend"
+            aria-label="Show map legend"
+            aria-expanded="false"
+        >
+            <svg class="icon"><use href="#i-legend"/></svg>
+        </button>
+
+        <button
+            type="button"
+            id="fullscreen-toggle"
+            class="glass square-btn tip-up"
+            data-tip="Fullscreen"
+            aria-label="Toggle fullscreen"
+        >
+            <svg class="icon"><use href="#i-expand"/></svg>
+        </button>
+
+    </div>
+
+
+    <!-- =====================================================
+         MAP LEGEND
+    ====================================================== -->
+
+    <aside id="legend" class="glass legend" hidden aria-label="Map legend">
+
+        <div id="legend-header" class="panel-head">
+            <div>
+                <h3>Map Legend</h3>
+                <small>Symbols and colours</small>
+            </div>
+
+            <button id="legend-toggle" type="button" class="panel-close" aria-label="Close legend">
+                <svg class="icon"><use href="#i-x"/></svg>
+            </button>
+        </div>
+
+        <div id="legend-content">
+
+            <div class="legend-title">Areas</div>
+
+            <div class="legend-item">
+                <span class="legend-box land"></span>
+                <span>Land / Residential</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-box forest"></span>
+                <span>Forest / Woodland</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-box park"></span>
+                <span>Parks / Gardens</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-box water"></span>
+                <span>Water</span>
+            </div>
+
+            <div class="legend-title">Boundaries</div>
+
+            <div class="legend-item">
+                <span class="legend-line state-boundary"></span>
+                <span>State Boundary</span>
+            </div>
+
+            <div class="legend-title">Roads &amp; Transport</div>
+
+            <div class="legend-item">
+                <span class="legend-line major-road"></span>
+                <span>Major Road</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-line minor-road"></span>
+                <span>Minor Road</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-line river"></span>
+                <span>River / Waterway</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-line railway"></span>
+                <span>Railway</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-line route"></span>
+                <span>Planned Route</span>
+            </div>
+
+            <div class="legend-title">Buildings</div>
+
+            <div class="legend-item">
+                <span class="legend-box building"></span>
+                <span>Building</span>
+            </div>
+
+            <div class="legend-title">Labels</div>
+
+            <div class="legend-item">
+                <span class="legend-dot state-dot"></span>
+                <span>State Name</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-dot city-dot"></span>
+                <span>Major City</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-dot town-dot"></span>
+                <span>Town</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-dot village-dot"></span>
+                <span>Village</span>
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-dot poi-dot"></span>
+                <span>Point of Interest</span>
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- =====================================================
+         BOTTOM CENTER: VIEW SWITCH
+    ====================================================== -->
+
+    <div class="glass segmented view-switch" role="group" aria-label="Map view">
+        <button type="button" data-view="globe" aria-pressed="false">Globe</button>
+        <button type="button" data-view="map" aria-pressed="false">Map</button>
+        <button type="button" data-view="routes">Routes</button>
+    </div>
+
+
+    <!-- =====================================================
+         BOTTOM RIGHT: QUICK JUMP
+    ====================================================== -->
+
+    <div class="quick-jump" aria-label="Jump to city">
+
+        <button
+            type="button"
+            id="reset-view"
+            class="glass square-btn sm tip-up"
+            data-tip="Reset to India"
+            aria-label="Reset view to India"
+        >
+            <svg class="icon"><use href="#i-home"/></svg>
+        </button>
+
+        <div class="chip-scroller">
+            <button type="button" class="jump-chip" data-jump="77.2090,28.6139">Delhi</button>
+            <button type="button" class="jump-chip" data-jump="72.8777,19.0760">Mumbai</button>
+            <button type="button" class="jump-chip" data-jump="88.3639,22.5726">Kolkata</button>
+            <button type="button" class="jump-chip" data-jump="77.5946,12.9716">Bengaluru</button>
+            <button type="button" class="jump-chip" data-jump="80.2707,13.0827">Chennai</button>
+            <button type="button" class="jump-chip" data-jump="78.4867,17.3850">Hyderabad</button>
+            <button type="button" class="jump-chip" data-jump="73.8567,18.5204">Pune</button>
+            <button type="button" class="jump-chip" data-jump="72.5714,23.0225">Ahmedabad</button>
+            <button type="button" class="jump-chip" data-jump="75.7873,26.9124">Jaipur</button>
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         AUTHENTICATION MODAL
+         (kept at body level so it is never clipped by a panel)
+    ====================================================== -->
+
+    <div id="auth-modal" class="auth-modal">
+
+        <div class="auth-card">
+
+            <div class="auth-brand">
+                <span class="brand-mark">
+                    <svg class="icon"><use href="#i-globe"/></svg>
+                </span>
+                <span>OpenMap</span>
+                <small>India GIS Platform</small>
+            </div>
+
+            <div class="auth-header">
+
+                <h2 id="auth-title">Welcome to OpenMap</h2>
+
+                <button
+                    type="button"
+                    id="auth-close"
+                    title="Close"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <p id="auth-description">
+                Sign in to access your OpenMap account.
+            </p>
+
+            <!-- LOGIN FORM -->
+
+            <form id="login-form">
+
+                <div class="auth-input-group">
+
+                    <label for="login-email">
+                        Email address
+                    </label>
+
+                    <input
+                        type="email"
+                        id="login-email"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required
+                    >
+
+                </div>
+
+                <div class="auth-input-group">
+
+                    <label for="login-password">
+                        Password
+                    </label>
+
+                    <div class="auth-password-field">
+
+                        <input
+                            type="password"
+                            id="login-password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="auth-password-toggle"
+                            data-target="login-password"
+                        >
+                            Show
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <button type="submit" id="login-submit">
+                    Login
+                </button>
+
+                <button
+                    type="button"
+                    id="forgot-password-open"
+                    class="auth-link"
+                >
+                    Forgot password?
+                </button>
+
+                <p class="auth-switch">
+
+                    Don't have an account?
+
+                    <button
+                        type="button"
+                        id="show-signup"
+                        class="auth-link"
+                    >
+                        Create account
+                    </button>
+
+                </p>
+
+            </form>
+
+            <!-- SIGNUP FORM -->
+
+            <form id="signup-form" hidden>
+
+                <div class="auth-input-group">
+
+                    <label for="signup-name">
+                        Full name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="signup-name"
+                        placeholder="Enter your name"
+                        autocomplete="name"
+                        required
+                    >
+
+                </div>
+
+                <div class="auth-input-group">
+
+                    <label for="signup-email">
+                        Email address
+                    </label>
+
+                    <input
+                        type="email"
+                        id="signup-email"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required
+                    >
+
+                </div>
+
+                <div class="auth-input-group">
+
+                    <label for="signup-password">
+                        Password
+                    </label>
+
+                    <div class="auth-password-field">
+
+                        <input
+                            type="password"
+                            id="signup-password"
+                            placeholder="Minimum 8 characters"
+                            autocomplete="new-password"
+                            minlength="8"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="auth-password-toggle"
+                            data-target="signup-password"
+                        >
+                            Show
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="auth-input-group">
+
+                    <label for="signup-confirm-password">
+                        Confirm password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="signup-confirm-password"
+                        placeholder="Confirm your password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+
+                </div>
+
+                <button type="submit" id="signup-submit">
+                    Create Account
+                </button>
+
+                <p class="auth-switch">
+
+                    Already have an account?
+
+                    <button
+                        type="button"
+                        id="show-login"
+                        class="auth-link"
+                    >
+                        Login
+                    </button>
+
+                </p>
+
+            </form>
+
+            <!-- PASSWORD RESET FORM -->
+
+            <form id="reset-form" hidden>
+
+                <div class="auth-input-group">
+
+                    <label for="reset-email">
+                        Email address
+                    </label>
+
+                    <input
+                        type="email"
+                        id="reset-email"
+                        placeholder="Enter your registered email"
+                        autocomplete="email"
+                        required
+                    >
+
+                </div>
+
+                <button type="submit" id="reset-submit">
+                    Send Reset Link
+                </button>
+
+                <button
+                    type="button"
+                    id="back-to-login"
+                    class="auth-link"
+                >
+                    Back to Login
+                </button>
+
+            </form>
+
+            <!-- AUTH MESSAGE -->
+
+            <div
+                id="auth-message"
+                class="auth-message"
+                role="status"
+                aria-live="polite"
+            ></div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         ACCOUNT SETTINGS MODAL
+    ====================================================== -->
+
+    <div
+        id="account-settings-modal"
+        class="auth-modal"
+    >
+
+        <div class="auth-card">
+
+            <div class="auth-header">
+
+                <h2>Account Settings</h2>
+
+                <button
+                    type="button"
+                    id="account-settings-close"
+                    aria-label="Close account settings"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <!-- PROFILE UPDATE -->
+
+            <form id="profile-update-form">
+
+                <h3>Profile Information</h3>
+
+                <div class="auth-input-group">
+
+                    <label for="profile-edit-name">
+                        Full Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="profile-edit-name"
+                        placeholder="Enter your full name"
+                        required
+                    >
+
+                </div>
+
+                <button
+                    type="submit"
+                    id="profile-save-button"
+                >
+                    Save Profile
+                </button>
+
+            </form>
+
+            <hr>
+
+            <!-- PASSWORD UPDATE -->
+
+            <form id="password-update-form">
+
+                <h3>Change Password</h3>
+
+                <div class="auth-input-group">
+
+                    <label for="new-password">
+                        New Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="new-password"
+                        minlength="8"
+                        placeholder="Enter new password"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+                <div class="auth-input-group">
+
+                    <label for="confirm-new-password">
+                        Confirm New Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="confirm-new-password"
+                        minlength="8"
+                        placeholder="Confirm new password"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+                <button
+                    type="submit"
+                    id="password-save-button"
+                >
+                    Update Password
+                </button>
+
+            </form>
+
+            <div
+                id="account-settings-message"
+                class="auth-message"
+                role="status"
+                aria-live="polite"
+            ></div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         JAVASCRIPT LIBRARIES
+    ====================================================== -->
+
+    <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+
+    <script src="https://unpkg.com/@turf/turf@7.2.0/turf.min.js"></script>
+
+
+    <!-- =====================================================
+         OPENMAP CORE MODULES
+    ====================================================== -->
+
+    <script src="app.js"></script>
+    <script src="config.js"></script>
+    <script src="search.js"></script>
+    <script src="gps.js"></script>
+    <script src="distance.js"></script>
+    <script src="routing.js"></script>
+
+
+    <!-- =====================================================
+         SUPABASE AUTHENTICATION
+    ====================================================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="auth/supabase.js"></script>
+    <script src="auth/auth.js"></script>
+
+
+    <!-- =====================================================
+         DASHBOARD AND LAYERS
+    ====================================================== -->
+
+    <script src="dashboard.js"></script>
+    <script src="layers.js"></script>
+
+</body>
+
+</html>
