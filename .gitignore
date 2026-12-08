@@ -1,0 +1,4 @@
+tiles/output/
+*.pmtiles
+*.mbtiles
+tiles/*.exe
