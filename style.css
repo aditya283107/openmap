@@ -1071,6 +1071,25 @@ button:disabled {
     font-size: 12.5px;
 }
 
+/* "Use my current location" row at the top of the starting-point list */
+
+.route-suggestion-current {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.route-suggestion-current .icon {
+    width: 18px;
+    height: 18px;
+
+    color: var(--ink);
+}
+
+.route-suggestion-current .route-suggestion-address {
+    margin-top: 2px;
+}
+
 
 /* ============================================================
    9. PLACES IN VIEW
@@ -1421,6 +1440,57 @@ button:disabled {
 .route-autocomplete {
     position: relative;
     width: 100%;
+}
+
+/* Locate button sits inside the starting-point field */
+
+#route-origin {
+    padding-right: 48px;
+}
+
+.route-locate {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+
+    display: grid;
+    place-items: center;
+
+    width: 32px;
+    height: 32px;
+
+    border: none;
+    border-radius: 9px;
+
+    background: transparent;
+    color: var(--ink-2);
+
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.route-locate:hover,
+.route-locate:focus-visible {
+    background: var(--line);
+    color: var(--ink);
+    outline: none;
+}
+
+.route-locate .icon {
+    width: 17px;
+    height: 17px;
+}
+
+.route-locate.is-active {
+    background: var(--ink);
+    color: #ffffff;
+}
+
+.route-locate:disabled {
+    cursor: progress;
+}
+
+.route-locate.is-loading .icon {
+    animation: gps-rotate 1.2s linear infinite;
 }
 
 .route-swap {
