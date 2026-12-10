@@ -344,10 +344,20 @@
                         <input
                             type="text"
                             id="route-origin"
-                            placeholder="Search starting location…"
+                            placeholder="Search or use your location…"
                             autocomplete="off"
                             required
                         >
+
+                        <button
+                            type="button"
+                            id="route-locate"
+                            class="route-locate"
+                            title="Use my current location"
+                            aria-label="Use my current location as the starting point"
+                        >
+                            <svg class="icon"><use href="#i-locate"/></svg>
+                        </button>
 
                         <div
                             id="route-origin-suggestions"
@@ -1141,6 +1151,7 @@
 
     <script src="app.js"></script>
     <script src="config.js"></script>
+    <script src="geocoder.js"></script>
     <script src="search.js"></script>
     <script src="gps.js"></script>
     <script src="distance.js"></script>
@@ -1167,4 +1178,3 @@
 </body>
 
 </html>
-

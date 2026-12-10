@@ -1,6 +1,7 @@
+
 /* ============================================================
    OPENMAP LOCATION SEARCH
-   Photon API + MapLibre GL JS
+   Place search (geocoder.js) + MapLibre GL JS
    Live Autocomplete
 ============================================================ */
 
@@ -23,6 +24,11 @@ let autocompleteController = null;
 
 let autocompleteTimer = null;
 let autocompleteRequestId = 0;
+
+// OpenRouteService allows a limited number of searches per day, so wait
+// for 3 characters and a short pause in typing before asking.
+const MIN_SEARCH_LENGTH = 3;
+const SEARCH_DEBOUNCE_MS = 450;
 
 
 // ============================================================
@@ -59,50 +65,20 @@ function buildSearchLabel(properties) {
 
 
 // ============================================================
-// PHOTON API REQUEST
+// PLACE SEARCH REQUEST (see geocoder.js)
 // ============================================================
 
 async function fetchLocations(query, signal) {
 
-    const apiUrl = new URL(
-        OPENMAP_CONFIG.GEOCODING.BASE_URL
-    );
-
-    apiUrl.searchParams.set("q", query);
-
-    apiUrl.searchParams.set(
-        "limit",
-        String(OPENMAP_CONFIG.GEOCODING.RESULT_LIMIT)
-    );
-
-    apiUrl.searchParams.set(
-        "lang",
-        OPENMAP_CONFIG.GEOCODING.LANGUAGE
-    );
-
-    apiUrl.searchParams.set(
-        "countrycode",
-        OPENMAP_CONFIG.GEOCODING.COUNTRY_CODE
-    );
-
-    const response = await fetch(apiUrl, { signal });
-
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+    if (!window.OpenMapGeocoder) {
+        throw new Error(
+            'geocoder.js is not loaded. Add <script src="geocoder.js"></script> to index.html.'
+        );
     }
 
-    const data = await response.json();
-
-    return (data.features || []).filter(feature => {
-
-        const coordinates = feature.geometry?.coordinates;
-
-        return (
-            Array.isArray(coordinates) &&
-            coordinates.length >= 2 &&
-            coordinates.every(Number.isFinite)
-        );
-
+    return window.OpenMapGeocoder.search(query, {
+        signal,
+        limit: OPENMAP_CONFIG.GEOCODING.RESULT_LIMIT
     });
 }
 
@@ -142,10 +118,14 @@ async function loadAutocompleteSuggestions(query, requestId) {
             return;
         }
 
-        console.error("Photon autocomplete error:", error);
+        console.error("Location autocomplete error:", error);
 
         if (requestId === autocompleteRequestId) {
-            showSuggestionMessage("Unable to search locations.");
+            showSuggestionMessage(
+                error.timedOut
+                    ? "Location search is not responding. Try again in a moment."
+                    : "Unable to search locations."
+            );
         }
 
     }
@@ -242,7 +222,7 @@ if (searchInput) {
 
         searchResults.style.display = "none";
 
-        if (query.length < 2) {
+        if (query.length < MIN_SEARCH_LENGTH) {
 
             searchSuggestions.style.display = "none";
             searchSuggestions.replaceChildren();
@@ -259,7 +239,7 @@ if (searchInput) {
                 currentRequestId
             );
 
-        }, 350);
+        }, SEARCH_DEBOUNCE_MS);
 
     });
 
@@ -305,14 +285,16 @@ async function searchLocations(query) {
             return;
         }
 
-        console.error("Photon search error:", error);
+        console.error("Location search error:", error);
 
         searchResults.replaceChildren();
 
         const errorMessage = document.createElement("div");
 
         errorMessage.className = "search-message";
-        errorMessage.textContent = "Unable to search locations.";
+        errorMessage.textContent = error.timedOut
+            ? "Location search is not responding. Try again in a moment."
+            : "Unable to search locations.";
 
         searchResults.appendChild(errorMessage);
 

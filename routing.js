@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeButton = document.getElementById("route-close");
   const submitButton = document.getElementById("route-submit");
   const clearButton = document.getElementById("route-clear");
+  const locateButton = document.getElementById("route-locate");
 
   const statusElement = document.getElementById("route-status");
   const summaryElement = document.getElementById("route-summary");
@@ -30,9 +31,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const ROUTING_CONFIG = OPENMAP_CONFIG.ROUTING;
 
-  const PHOTON_URL = OPENMAP_CONFIG.GEOCODING.BASE_URL;
   const ROUTING_URL = ROUTING_CONFIG.BASE_URL;
   const API_KEY = ROUTING_CONFIG.API_KEY;
+
+  // Overall wait for a search. The geocoder gives each provider 5 s, so this
+  // leaves room for one fallback before we give up.
+  const SEARCH_TIMEOUT_MS = 12000;
+
+  // OpenRouteService allows a limited number of searches per day, so wait
+  // for 3 characters and a short pause in typing before asking.
+  const MIN_SEARCH_LENGTH = 3;
+  const SEARCH_DEBOUNCE_MS = 450;
 
   const ROUTE_SOURCE_ID = "openmap-route-source";
   const ROUTE_LINE_ID = "openmap-route-line";
@@ -120,7 +129,124 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =====================================
-   PHOTON AUTOCOMPLETE
+   CURRENT LOCATION (starting point)
+===================================== */
+
+  const CURRENT_LOCATION_LABEL = "Your current location";
+
+  let locating = false;
+  let locateRequest = 0;
+
+  function refreshLocateButton() {
+    if (!locateButton) {
+      return;
+    }
+
+    locateButton.disabled = locating;
+    locateButton.classList.toggle("is-loading", locating);
+    locateButton.classList.toggle(
+      "is-active",
+      !locating && Boolean(selectedLocations.origin?.isCurrentLocation),
+    );
+  }
+
+  // Ignore any location lookup that is still running
+  // (the user typed, picked a place or swapped the stops)
+  function cancelLocate() {
+    locateRequest++;
+    locating = false;
+    refreshLocateButton();
+  }
+
+  function describeLocationError(error) {
+    switch (error.code) {
+      case 1:
+        return "Location permission denied. Allow location access for this site in your browser settings.";
+      case 2:
+        return "Your current location is unavailable.";
+      case 3:
+        return "Location request timed out. Please try again.";
+      default:
+        return "Unable to detect your location.";
+    }
+  }
+
+  function useCurrentLocation() {
+    if (!window.isSecureContext) {
+      showStatus("Location needs a secure (https) connection.", true);
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      showStatus("Geolocation is not supported by this browser.", true);
+      return;
+    }
+
+    const request = ++locateRequest;
+
+    locating = true;
+    refreshLocateButton();
+    showStatus("Finding your location...");
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (request !== locateRequest) {
+          return;
+        }
+
+        const { latitude, longitude, accuracy } = position.coords;
+
+        selectedLocations.origin = {
+          longitude,
+          latitude,
+          label: CURRENT_LOCATION_LABEL,
+          name: CURRENT_LOCATION_LABEL,
+          address: "",
+          isCurrentLocation: true,
+        };
+
+        originInput.value = CURRENT_LOCATION_LABEL;
+
+        locating = false;
+        refreshLocateButton();
+
+        if (accuracy > 1000) {
+          showStatus(
+            `Starting from your approximate location (about ${formatDistance(accuracy)} accuracy). Computers often give only a rough position.`,
+          );
+        } else {
+          showStatus(
+            `Starting point set to your current location (about ${formatDistance(accuracy)} accuracy).`,
+          );
+        }
+      },
+
+      (error) => {
+        if (request !== locateRequest) {
+          return;
+        }
+
+        console.error("OpenMap location error:", error);
+
+        locating = false;
+        refreshLocateButton();
+        showStatus(describeLocationError(error), true);
+      },
+
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 10000,
+      },
+    );
+  }
+
+  if (locateButton) {
+    locateButton.addEventListener("click", useCurrentLocation);
+  }
+
+  /* =====================================
+   PLACE SEARCH (see geocoder.js)
 ===================================== */
 
   function buildLocationLabel(properties) {
@@ -152,24 +278,20 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function searchLocations(query, signal) {
-    const searchUrl = new URL(PHOTON_URL);
-
-    searchUrl.searchParams.set("q", query);
-    searchUrl.searchParams.set("limit", "8");
-    searchUrl.searchParams.set("lang", "en");
-    searchUrl.searchParams.set("countrycode", "IN");
-    searchUrl.searchParams.set("lat", "22.5937");
-    searchUrl.searchParams.set("lon", "78.9629");
-
-    const response = await fetch(searchUrl, { signal });
-
-    if (!response.ok) {
-      throw new Error("Location search failed.");
+    if (!window.OpenMapGeocoder) {
+      throw new Error(
+        'geocoder.js is not loaded. Add <script src="geocoder.js"></script> to index.html.',
+      );
     }
 
-    const data = await response.json();
+    const features = await window.OpenMapGeocoder.search(query, {
+      signal,
+      limit: 8,
+      // Lean results towards the middle of India
+      focus: { lat: 22.5937, lon: 78.9629 },
+    });
 
-    return (data.features || [])
+    return features
       .filter((feature) => {
         const properties = feature.properties || {};
 
@@ -208,7 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
   }
 
-  function setupAutocomplete(input, suggestionsBox, locationKey) {
+  function setupAutocomplete(input, suggestionsBox, locationKey, options = {}) {
     let debounceTimer;
     let activeController = null;
     let requestNumber = 0;
@@ -229,12 +351,64 @@ document.addEventListener("DOMContentLoaded", () => {
       suggestionsBox.style.display = "block";
     }
 
+    // "Use my current location" row, shown while the field is empty
+    // and under a search error, so a route can still be started
+    function appendCurrentLocationOption() {
+      const svgNamespace = "http://www.w3.org/2000/svg";
+
+      const icon = document.createElementNS(svgNamespace, "svg");
+      icon.setAttribute("class", "icon");
+
+      const iconUse = document.createElementNS(svgNamespace, "use");
+      iconUse.setAttribute("href", "#i-locate");
+      icon.appendChild(iconUse);
+
+      const name = document.createElement("span");
+      name.className = "route-suggestion-name";
+      name.textContent = "Use my current location";
+
+      const address = document.createElement("span");
+      address.className = "route-suggestion-address";
+      address.textContent = "Start from where you are now";
+
+      const text = document.createElement("div");
+      text.append(name, address);
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "route-suggestion-item route-suggestion-current";
+      button.append(icon, text);
+
+      button.addEventListener("click", () => {
+        hideSuggestions();
+        useCurrentLocation();
+      });
+
+      suggestionsBox.appendChild(button);
+      suggestionsBox.style.display = "block";
+    }
+
+    function showCurrentLocationOption() {
+      suggestionsBox.replaceChildren();
+      appendCurrentLocationOption();
+    }
+
+    function maybeShowCurrentLocationOption() {
+      if (options.offerCurrentLocation && input.value.trim().length < MIN_SEARCH_LENGTH) {
+        showCurrentLocationOption();
+      }
+    }
+
     function selectLocation(location) {
       selectedLocations[locationKey] = location;
 
       input.value = location.label;
 
       hideSuggestions();
+
+      if (options.onSelect) {
+        options.onSelect();
+      }
     }
 
     function displaySuggestions(locations) {
@@ -284,21 +458,28 @@ document.addEventListener("DOMContentLoaded", () => {
       const query = input.value.trim();
       const currentRequest = ++requestNumber;
 
-      if (query.length < 2) {
+      if (query.length < MIN_SEARCH_LENGTH) {
         hideSuggestions();
+        maybeShowCurrentLocationOption();
         return;
       }
 
       debounceTimer = setTimeout(async () => {
-        activeController = new AbortController();
+        const controller = new AbortController();
+        activeController = controller;
+
+        // A search server can be slow or down; don't wait forever
+        let timedOut = false;
+
+        const timeoutId = setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, SEARCH_TIMEOUT_MS);
 
         showMessage("Searching locations...");
 
         try {
-          const locations = await searchLocations(
-            query,
-            activeController.signal,
-          );
+          const locations = await searchLocations(query, controller.signal);
 
           if (currentRequest !== requestNumber) {
             return;
@@ -306,22 +487,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
           displaySuggestions(locations);
         } catch (error) {
-          if (error.name === "AbortError") {
+          // Aborted because the user kept typing: a newer search takes over
+          if (error.name === "AbortError" && !timedOut) {
             return;
           }
 
-          console.error("Photon autocomplete error:", error);
+          console.error("Location autocomplete error:", error);
 
           if (currentRequest === requestNumber) {
-            showMessage("Unable to search locations.");
+            showMessage(
+              timedOut || error.timedOut
+                ? "Location search is not responding. Try again in a moment."
+                : "Unable to search locations. Try again in a moment.",
+            );
+
+            if (options.offerCurrentLocation) {
+              appendCurrentLocationOption();
+            }
           }
+        } finally {
+          clearTimeout(timeoutId);
         }
-      }, 350);
+      }, SEARCH_DEBOUNCE_MS);
     });
+
+    // Open on click, not on focus: on phones the panel is a bottom sheet,
+    // so a list opened mid-tap moves the field and cancels the tap.
+    input.addEventListener("click", maybeShowCurrentLocationOption);
 
     input.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         hideSuggestions();
+      }
+
+      if (event.key === "ArrowDown") {
+        maybeShowCurrentLocationOption();
       }
     });
 
@@ -337,9 +537,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* INITIALIZE BOTH LOCATION SEARCHES */
 
-  setupAutocomplete(originInput, originSuggestions, "origin");
+  setupAutocomplete(originInput, originSuggestions, "origin", {
+    offerCurrentLocation: true,
+    onSelect: cancelLocate,
+  });
 
   setupAutocomplete(destinationInput, destinationSuggestions, "destination");
+
+  // Typing in the starting point replaces the current location
+  originInput.addEventListener("input", cancelLocate);
 
   /* ---------------------------------
        MAP STYLE READY
@@ -631,6 +837,8 @@ document.addEventListener("DOMContentLoaded", () => {
     --------------------------------- */
 
   swapButton.addEventListener("click", () => {
+    cancelLocate();
+
     const previousOrigin = originInput.value;
 
     originInput.value = destinationInput.value;
@@ -640,6 +848,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     selectedLocations.origin = selectedLocations.destination;
     selectedLocations.destination = previousSelection;
+
+    refreshLocateButton();
   });
 
   /* ---------------------------------
